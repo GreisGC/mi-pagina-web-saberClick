@@ -13,12 +13,12 @@ import { useNavigate } from "react-router-dom";
 
 const menuAdmin = [
 	{
-		url: "/administrador",
-		nombre: "administrador",
-	},
-	{
 		url: "/usuarios",
 		nombre: "Usuarios",
+	},
+	{
+		url: "/administrador",
+		nombre: "administrador",
 	},
 	{
 		url: "/estudiante",
@@ -60,9 +60,14 @@ const menuAdmin = [
 		url: "/inscripcion",
 		nombre: "Inscripcion",
 	},
+	
 ];
 
 const menuGerente = [
+	{
+		url: "/gerente",
+		nombre: "Gerente",
+	},
 	{
 		url: "/institucion",
 		nombre: "Institucion",
@@ -74,6 +79,10 @@ const menuGerente = [
 	{
 		url: "/paralelo",
 		nombre: "Paralelo",
+	},
+	{
+		url: "/tema",
+		nombre: "Tema",
 	},
 	{
 		url: "/pregunta",
@@ -94,9 +103,14 @@ const menuEstudiante = [
 
 const menuTutor = [
 	{
+		url: "/tutor",
+		nombre: "Tutor",
+	},
+	{
 		url: "/paralelo",
 		nombre: "Paralelo",
 	},
+	
 	{
 		url: "/pregunta",
 		nombre: "Pregunta",

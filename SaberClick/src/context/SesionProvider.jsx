@@ -45,6 +45,15 @@ const SesionProvider = ({ children }) => {
 		cv: "",
 	});
 
+	const [gerente, setGerente] = useState({
+		id_gerente: 0,
+		rol: "",
+		nombre: "",
+		paterno: "",
+		materno: "",
+		
+	});
+
 	const setInstitucionI = (s) => {
 		setInstitucion(s);
 	};
@@ -60,6 +69,10 @@ const SesionProvider = ({ children }) => {
 	const setTutorI = (s) => {
 		setTutor(s);
 	};
+
+	const setGetenteI = (s) => {
+		setGerente(s);
+	};
 	const setSesionI = (s) => {
 		setSesion(s);
 	};
@@ -70,6 +83,7 @@ const SesionProvider = ({ children }) => {
 		setId_tutoriaI(s);
 	};
 
+	
 	return (
 		<SesionContext.Provider
 			value={{
@@ -89,6 +103,8 @@ const SesionProvider = ({ children }) => {
 				id_tutoriaI,
 				setId_paraleloII,
 				setId_tutoriaII,
+				gerente,
+				setGetenteI,
 			}}
 		>
 			{children}

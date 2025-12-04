@@ -11,6 +11,13 @@ const API_URL = "http://localhost:4000";
 const ParaleloHome = () => {
   const location = useLocation();
   const { id, nombre, descripcion, costo, idInstitucion } = location.state || {};
+  console.log("Props recibidas en PARALELOHOME:", { 
+    id, 
+    nombre, 
+	descripcion, 
+    costo, 
+    idInstitucion
+  });
   
   const [nombreInstitucion, setNombreInstitucion] = useState("");
 
@@ -37,9 +44,11 @@ const ParaleloHome = () => {
   }, [idInstitucion]);
 
   // Debug
-  console.log("ID Institución:", idInstitucion, "Nombre:", nombreInstitucion);
+  console.log("Paralelo Home")
+  console.log("ID Institución GREIS:", idInstitucion, "Nombre:", nombreInstitucion, "nombre Tutoria:", nombre);
 
   return (
+	
     <React.Fragment>
       <CssBaseline />
       <Navbar />
@@ -49,7 +58,7 @@ const ParaleloHome = () => {
           {/* Sección Superior: Perfil y Descripción del Curso */}
           <Grid item xs={12}>
             <HeaderParalelo 
-              id={id}
+              id_tutoria={id}
               nombre={nombre}
               descripcion={descripcion}
               costo={costo}
@@ -64,9 +73,11 @@ const ParaleloHome = () => {
           <Grid item xs={12} md={7}>
             <ParaleloHorario 
               id_tutoria={id}
-              nombreTutoria={nombre} 
 			  idInstitucion={idInstitucion}
-              nombreInstitucion={nombreInstitucion} // ✅ Ahora autocompleta correctamente
+			  descripcion={descripcion}
+			  nombreInstitucion={nombreInstitucion}
+              nombre={nombre} 
+			  costo={costo}
             />
           </Grid>
           <Grid item xs={12} md={5}>

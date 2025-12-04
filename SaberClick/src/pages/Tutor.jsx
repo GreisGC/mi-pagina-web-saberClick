@@ -5,6 +5,7 @@ import {
   Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper,
   Button, Typography, Link, List, ListItem
 } from "@mui/material";
+import GetSesion from "../tools/GetSesion";
 
 function Tutor() {
   const [tutor, setTutor] = useState([]);
@@ -21,6 +22,23 @@ function Tutor() {
       console.error("Error al cargar Tutor:", error);
     }
   };
+
+const loadUnTutor = async () => {
+  try {
+    const sesion = GetSesion();
+    if (!sesion) return;
+
+    const url = `http://localhost:4000/tutor/${sesion.id}`;
+    const response = await fetch(url);
+    const data = await response.json();
+
+    // Si es un objeto, lo convertimos en array
+    setTutor(Array.isArray(data) ? data : [data]);
+  } catch (error) {
+    console.error("Error al cargar Tutor:", error);
+  }
+};
+
 
   const handleEliminar = async (idTutor) => {
     console.log(`Deshabilitar tutor ${idTutor}`);
@@ -46,9 +64,17 @@ function Tutor() {
     }
   };
 
-  useEffect(() => {
-    loadTutor();
-  }, []);
+useEffect(() => {
+  const sesion = GetSesion();
+  if (!sesion) return;
+
+  if (sesion.rol?.toLowerCase() === "tutor") {
+    loadUnTutor();   // Tutor → cargar solo 1 tutor
+  } else {
+    loadTutor();     // Admin/otros → cargar todos
+  }
+}, []);
+
 
   return (
     <div

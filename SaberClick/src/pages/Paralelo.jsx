@@ -21,21 +21,46 @@ function Paralelo() {
     });
   };
 
-  const loadParalelo = async () => {
-    try {
-		  const sesion=GetSesion();
-      let url="http://localhost:4000/paralelo";
-    
-      if(sesion && sesion.rol=="tutor"){
-        url="http://localhost:4000/getAllParaleloByTutor/"+sesion.id
-      }
-      const response = await fetch(url);
-      const data = await response.json();
-      setParalelo(data); 
-    } catch (error) {
-      console.error("Error al cargar Paralelo:", error);
+
+const loadParalelosGerente = async () => {
+  try {
+    const sesion = GetSesion();
+    if (!sesion || sesion.rol?.toLowerCase() !== "gerente") return;
+
+    const url = `http://localhost:4000/paralelos/gerente/${sesion.id}`;
+    const response = await fetch(url);
+    const data = await response.json();
+
+    setParalelo(Array.isArray(data) ? data : [data]); // Forzar array
+  } catch (error) {
+    console.error("Error al cargar paralelos del gerente:", error);
+  }
+};
+
+const loadParalelo = async () => {
+  try {
+    const sesion = GetSesion();
+    console.log("Sesión del usuario:", sesion);
+
+    let url = "http://localhost:4000/paralelo"; 
+
+    if (sesion?.rol?.toLowerCase() === "tutor") {
+      url = `http://localhost:4000/getAllParaleloByTutor/${sesion.id}`;
     }
-  };
+
+    console.log("URL que se usará:", url);
+
+    const response = await fetch(url);
+    const data = await response.json();
+    console.log("Paralelos recibidos:", data);
+
+    // ⭐⭐⭐ AÑADE ESTA LÍNEA ⭐⭐⭐
+    setParalelo(Array.isArray(data) ? data : []);
+
+  } catch (error) {
+    console.error("Error al cargar Paralelo:", error);
+  }
+};
 
 
   // Eliminación (Deshabilitación) 
@@ -69,13 +94,47 @@ function Paralelo() {
   };
 
 
-  useEffect(() => {
-    document.body.style.margin = "0";
-    document.body.style.padding = "0";
-    document.documentElement.style.margin = "0";
-    document.documentElement.style.padding = "0";
-    loadParalelo(); 
-  }, []);
+useEffect(() => {
+  const sesion = GetSesion();
+  if (!sesion) {
+    console.warn("No hay sesión activa.");
+    return;
+  }
+
+  const rol = sesion.rol?.toLowerCase();
+  console.log("Rol detectado:", rol);
+
+  // Ejecutamos SOLO la carga que corresponde al rol
+  switch (rol) {
+    case "tutor":
+      console.log("Cargando paralelos del tutor...");
+      loadParalelo();
+      break;
+
+    case "gerente":
+      console.log("Cargando paralelos del gerente...");
+      loadParalelosGerente();
+      break;
+
+    case "admin":
+    case "administrador":
+      console.log("Cargando todos los paralelos (admin)...");
+      loadParalelo();
+      break;
+
+    default:
+      console.warn("Rol no soportado:", rol);
+      break;
+  }
+
+  // Ajustes globales de estilos (OPCIONAL)
+  document.body.style.margin = "0";
+  document.body.style.padding = "0";
+  document.documentElement.style.margin = "0";
+  document.documentElement.style.padding = "0";
+
+}, []); // SOLO se ejecuta una vez
+
 
   return (
 

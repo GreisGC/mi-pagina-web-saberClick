@@ -5,59 +5,89 @@ import {
   Container,
   Toolbar,
   Typography,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Stack,
+  Menu,
+  MenuItem,
 } from "@mui/material";
-import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
-import PropTypes from 'prop-types';
+import { useState, useContext } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { SesionContext } from "../context/SesionContext";
 
-// Acepta una nueva propiedad 'context' (ej: 'estudiante', 'tutor', 'gerente')
-export default function UsuarioNav({ context }) {
+export default function UsuarioNav() {
   const navigate = useNavigate();
-  const [open, setOpen] = useState(false);
+  const { sesion } = useContext(SesionContext);
 
-  // Mapeo para saber el texto y la ruta de navegación directa
-  const contextMap = {
-    estudiante: { text: "Estudiante", route: "/usuarios/new/Estudiante" },
-    tutor: { text: "Tutor", route: "/tutor/new" },
-    gerente: { text: "Gerente", route: "/usuarios/new/Gerente" },
-    administrador: { text: "Administrador", route: "/usuarios/new/Administrador" },
-    institucion: { text: "Institucion", route: "/usuarios/new/Institucion" },
-    tutoria: { text: "Tutoria", route: "/usuarios/new/Tutoria" },
-    tema: { text: "Tema", route: "/usuarios/new/Tema" },
-    paralelo: { text: "Paralelo", route: "/usuarios/new/Paralelo" },
-    pregunta: { text: "Pregunta", route: "/usuarios/new/Pregunta" },
-    opcion: { text: "Opcion", route: "/usuarios/new/Opcion" },
-    inscripcion: { text: "Inscripcion", route: "/usuarios/new/Inscripcion" },
+  const [anchorEl, setAnchorEl] = useState(null);
+  const [anchorElUser, setAnchorElUser] = useState(null); // para menú de crear usuario
 
-  };
+  // Menús según rol
+  const menuAdmin = [
+    { nombre: "Administracion", url: "/administrador" },
+    { nombre: "Usuarios", url: "/usuarios" },
+    { nombre: "Estudiante", url: "/estudiante" },
+    { nombre: "Tutor", url: "/tutor" },
+    { nombre: "Gerente", url: "/gerente" },
+    { nombre: "Institucion", url: "/institucion" },
+    { nombre: "Tutoria", url: "/tutoria" },
+    { nombre: "Tema", url: "/tema" },
+    { nombre: "Paralelo", url: "/paralelo" },
+    { nombre: "Pregunta", url: "/pregunta" },
+    { nombre: "Opcion", url: "/opcion" },
+    { nombre: "Inscripcion", url: "/inscripcion" },
+  ];
 
-  const isListContext = context && contextMap[context.toLowerCase()];
-  const buttonText = isListContext ? `Nuevo ${isListContext.text}` : "Nuevo Usuario";
+  const menuGerente = [
+    { nombre: "Institucion", url: "/institucion" },
+    { nombre: "Tutoria", url: "/tutoria" },
+    { nombre: "Paralelo", url: "/paralelo" },
+    { nombre: "Pregunta", url: "/pregunta" },
+    { nombre: "Opcion", url: "/opcion" },
+  ];
 
-  // Función de acción del botón principal
-  const handleMainButtonClick = () => {
-    if (isListContext) {
-      // 2. Si es una lista específica, navega directamente al formulario de creación.
-      navigate(isListContext.route);
-    } else {
-      // 3. Si no es un contexto específico (ej. en la página /usuarios), abre el modal.
-      handleOpen();
+  const menuTutor = [
+    { nombre: "Tutor", url: "/tutor" },
+    { nombre: "Paralelo", url: "/paralelo" },
+    { nombre: "Pregunta", url: "/pregunta" },
+    { nombre: "Opcion", url: "/opcion" },
+  ];
+
+  // Opciones de crear usuario (solo administrador)
+  const crearUsuarioMenu = [
+    { nombre: "Administrador", url: "/usuarios/new/Administrador" },
+    { nombre: "Gerente", url: "/usuarios/new/Gerente" },
+    { nombre: "Tutor", url: "/usuarios/new/Tutor" },
+    { nombre: "Estudiante", url: "/usuarios/new/Estudiante" },
+  ];
+
+  const getMenuByRol = () => {
+    if (!sesion) return [];
+    switch (sesion.rol) {
+      case "administrador":
+        return menuAdmin;
+      case "gerente":
+        return menuGerente;
+      case "tutor":
+        return menuTutor;
+      default:
+        return [];
     }
   };
 
-  const handleOpen = () => setOpen(true);
-  const handleClose = () => setOpen(false);
+  const opciones = getMenuByRol();
 
-  // Esta función solo se usa si el modal está abierto (en el contexto general de /usuarios)
-  const handleSelect = (tipo) => {
-    setOpen(false);
-    // Asumo que la ruta general de creación sigue siendo /usuarios/new/:tipo
-    navigate(`/usuarios/new/${tipo.toLowerCase()}`); 
+  // Manejo del menú principal
+  const handleClick = (event) => setAnchorEl(event.currentTarget);
+  const handleClose = () => setAnchorEl(null);
+  const handleSelect = (url) => {
+    navigate(url);
+    handleClose();
+  };
+
+  // Manejo del menú "Crear Usuario"
+  const handleClickUser = (event) => setAnchorElUser(event.currentTarget);
+  const handleCloseUser = () => setAnchorElUser(null);
+  const handleSelectUser = (url) => {
+    navigate(url);
+    handleCloseUser();
   };
 
   return (
@@ -66,64 +96,74 @@ export default function UsuarioNav({ context }) {
         <Container>
           <Toolbar>
             <Typography variant="h6" sx={{ flexGrow: 1 }}>
-              <Link
-                to="/usuarios"
-                style={{ textDecoration: "none", color: "#eee" }}
-              >
+              <Link to="/" style={{ textDecoration: "none", color: "#eee" }}>
                 Saber Click
               </Link>
             </Typography>
 
-            {/* Botón Principal (DINÁMICO) */}
-            <Button
-              variant="contained"
-              color="primary"
-              onClick={handleMainButtonClick} // Llama a la nueva función de acción
-            >
-              {buttonText} {/* Muestra el texto dinámico */}
-            </Button>
+            {/* Botón CREAR NUEVO */}
+            {opciones.length > 0 && (
+              <>
+                <Button
+                  variant="contained"
+                  color="primary"
+                  onClick={handleClick}
+                  sx={{ mr: 2 }}
+                >
+                  CREAR NUEVO...
+                </Button>
+
+                <Menu
+                  anchorEl={anchorEl}
+                  open={Boolean(anchorEl)}
+                  onClose={handleClose}
+                  anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
+                  transformOrigin={{ vertical: "top", horizontal: "left" }}
+                >
+                  {opciones.map((item) => (
+                    <MenuItem
+                      key={item.nombre}
+                      onClick={() => handleSelect(item.url)}
+                    >
+                      {item.nombre}
+                    </MenuItem>
+                  ))}
+                </Menu>
+              </>
+            )}
+
+            {/* Botón Crear Usuario (solo para administrador) */}
+            {sesion?.rol === "administrador" && (
+              <>
+                <Button
+                  variant="contained"
+                  color="secondary"
+                  onClick={handleClickUser}
+                >
+                  CREAR USUARIO
+                </Button>
+
+                <Menu
+                  anchorEl={anchorElUser}
+                  open={Boolean(anchorElUser)}
+                  onClose={handleCloseUser}
+                  anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
+                  transformOrigin={{ vertical: "top", horizontal: "left" }}
+                >
+                  {crearUsuarioMenu.map((item) => (
+                    <MenuItem
+                      key={item.nombre}
+                      onClick={() => handleSelectUser(item.url)}
+                    >
+                      {item.nombre}
+                    </MenuItem>
+                  ))}
+                </Menu>
+              </>
+            )}
           </Toolbar>
         </Container>
       </AppBar>
-
-      {/* --- Dialog / Modal (Solo se renderiza si NO estamos en un contexto específico de lista) --- */}
-      {/* El Dialog se muestra solo si no estamos en una lista específica (isListContext es falso) */}
-      {!isListContext && (
-        <Dialog open={open} onClose={handleClose}>
-            {/* ... (Contenido del Dialog/Modal, sin cambios) ... */}
-            <DialogTitle sx={{textAlign: "center", fontWeight: "bold", backgroundColor: "#1e272e", color: "white"}}>
-                Crear Usuario
-            </DialogTitle>
-            <DialogContent
-                sx={{backgroundColor: "#2f3640", padding: "1.5rem", display: "flex", justifyContent: "center"}}>
-                <Stack spacing={2} sx={{ width: "100%", maxWidth: "300px" }}>
-                    <Button variant="contained" color="primary" onClick={() => handleSelect("Administrador")}>
-                        Usuario Administrador
-                    </Button>
-                    <Button variant="contained" color="secondary" onClick={() => handleSelect("Gerente")}>
-                        Usuario Gerente
-                    </Button>
-                    <Button variant="contained" sx={{ backgroundColor: "#00b894" }} onClick={() => handleSelect("Tutor")}>
-                        Usuario Tutor
-                    </Button>
-                    <Button variant="contained" sx={{ backgroundColor: "#0984e3" }} onClick={() => handleSelect("Estudiante")}>
-                        Usuario Estudiante
-                    </Button>
-                </Stack>
-            </DialogContent>
-            <DialogActions sx={{justifyContent: "center", backgroundColor: "#1e272e", paddingBottom: "1rem"}}>
-                <Button onClick={handleClose} sx={{color: "white", borderColor: "white", border: "1px solid", "&:hover": {backgroundColor: "#636e72",},}}>
-                    Cancelar
-                </Button>
-            </DialogActions>
-        </Dialog>
-      )}
     </Box>
   );
 }
-
-  // 1. Determina si estamos en un contexto de lista específico
-  UsuarioNav.propTypes = {
-  // context es una cadena de texto (string). Como en el componente general no lo pasas, es opcional.
-  context: PropTypes.string,
-};

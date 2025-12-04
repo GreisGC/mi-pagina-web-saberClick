@@ -1,67 +1,83 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import UsuarioNav from './UsuarioNav'; 
+import UsuarioNav from "./UsuarioNav";
 import {
-  Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, Button, Typography,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Paper,
+  Button,
+  Typography,
 } from "@mui/material";
+import GetSesion from "../tools/GetSesion";
 
 function Opcion() {
   const [opcion, setOpcion] = useState([]);
   const navigate = useNavigate();
 
- 
-  const loadOpcion= async () => {
+  // 🔥 Función única para cargar OPCIONES según el rol
+  const loadOpciones = async () => {
     try {
-      const response = await fetch("http://localhost:4000/opcion");
+      const sesion = GetSesion();
+      console.log("Sesión:", sesion);
+
+      if (!sesion) return;
+
+      let url = "http://localhost:4000/opcion"; // ← ADMIN por defecto
+
+      const rol = sesion.rol?.toLowerCase();
+
+      if (rol === "gerente") {
+        url = `http://localhost:4000/opciones/gerente/${sesion.id}`;
+      } else if (rol === "tutor") {
+        url = `http://localhost:4000/opcion/usuario/${sesion.id_usuario}`;
+      }
+
+      console.log("URL usada:", url);
+
+      const response = await fetch(url);
       const data = await response.json();
-      setOpcion(data); 
+
+      console.log("Opciones recibidas:", data);
+      setOpcion(Array.isArray(data) ? data : []);
     } catch (error) {
-      console.error("Error al cargar Opcion:", error);
+      console.error("Error al cargar opciones:", error);
     }
   };
 
-
-  // Eliminación (Deshabilitación) 
+  // 🔥 Eliminar opción
   const handleEliminar = async (idOpcion) => {
-  const confirmar = window.confirm("¿Seguro que deseas DESHABILITAR esta opción?");
+    if (!window.confirm("¿Seguro que deseas DESHABILITAR esta opción?")) return;
 
-  if (!confirmar) return;
+    try {
+      const response = await fetch(
+        `http://localhost:4000/opcion/${idOpcion}`,
+        { method: "DELETE" }
+      );
 
-  try {
-    const response = await fetch(`http://localhost:4000/opcion/${idOpcion}`, { 
-      method: "DELETE" 
-    });
+      if (!response.ok) throw new Error("Error al deshabilitar");
 
-    if (!response.ok) {
-      throw new Error(`Error al deshabilitar: ${response.statusText}`);
+      setOpcion((prev) =>
+        prev.map((opc) =>
+          opc.id_opcion === idOpcion
+            ? { ...opc, estado: "Deshabilitado" }
+            : opc
+        )
+      );
+    } catch (error) {
+      console.error("Error al deshabilitar Opción:", error);
     }
+  };
 
-    // Actualizar tabla
-    setOpcion((prev) =>
-      prev.map((opc) =>
-        opc.id_opcion === idOpcion
-          ? { ...opc, estado: "Deshabilitado" }
-          : opc
-      )
-    );
-  } catch (error) {
-    console.error("Error al deshabilitar Opcion:", error);
-    alert("Ocurrió un error al intentar deshabilitar la opción.");
-  }
-};
-
-
-
+  // 🔥 useEffect limpio y universal
   useEffect(() => {
-    document.body.style.margin = "0";
-    document.body.style.padding = "0";
-    document.documentElement.style.margin = "0";
-    document.documentElement.style.padding = "0";
-    loadOpcion(); 
+    loadOpciones();
   }, []);
 
   return (
-
     <div
       style={{
         margin: 0,
@@ -74,15 +90,11 @@ function Opcion() {
         alignItems: "stretch",
       }}
     >
-      <UsuarioNav context="opcion"/> 
+      <UsuarioNav context="opcion" />
       <Typography
         variant="h4"
         align="center"
-        style={{
-          color: "white",
-          margin: "1rem 0",
-          flexShrink: 0,
-        }}
+        style={{ color: "white", margin: "1rem 0" }}
       >
         Lista de Opciones
       </Typography>
@@ -93,17 +105,18 @@ function Opcion() {
           backgroundColor: "#1e272e",
           width: "100%",
           height: "100%",
-          borderRadius: 0,
-          margin: 0,
-          boxShadow: "none",
-          flexGrow: 1,
         }}
       >
         <Table stickyHeader>
           <TableHead>
             <TableRow>
               {[
-                "ID_Opcion", "Enunciado Pregunta", "ID_Inciso", "Contenido", "Estado", "Acciones",
+                "ID_Opcion",
+                "Enunciado Pregunta",
+                "ID_Inciso",
+                "Contenido",
+                "Estado",
+                "Acciones",
               ].map((columna) => (
                 <TableCell
                   key={columna}
@@ -111,7 +124,6 @@ function Opcion() {
                     color: "white",
                     fontWeight: "bold",
                     textAlign: "center",
-                    borderBottom: "2px solid #2f3640",
                     backgroundColor: "#1e272e",
                   }}
                 >
@@ -124,19 +136,30 @@ function Opcion() {
           <TableBody>
             {opcion.map((opc) => (
               <TableRow key={opc.id_opcion}>
-                {/* ... (Celdas de la tabla) ... */}
-                <TableCell style={{ color: "white", textAlign: "center" }}>{opc.id_opcion}</TableCell>
-                <TableCell style={{ color: "white", textAlign: "center" }}>{opc.enunciado_pregunta}</TableCell>
-                <TableCell style={{ color: "white", textAlign: "center" }}>{opc.id_insiso}</TableCell>
-                <TableCell style={{ color: "white", textAlign: "center" }}>{opc.contenido}</TableCell>
-                <TableCell style={{ color: "white", textAlign: "center" }}>{opc.estado}</TableCell>
-                
+                <TableCell style={{ color: "white", textAlign: "center" }}>
+                  {opc.id_opcion}
+                </TableCell>
+                <TableCell style={{ color: "white", textAlign: "center" }}>
+                  {opc.enunciado_pregunta}
+                </TableCell>
+                <TableCell style={{ color: "white", textAlign: "center" }}>
+                  {opc.id_insiso}
+                </TableCell>
+                <TableCell style={{ color: "white", textAlign: "center" }}>
+                  {opc.contenido}
+                </TableCell>
+                <TableCell style={{ color: "white", textAlign: "center" }}>
+                  {opc.estado}
+                </TableCell>
+
                 <TableCell style={{ textAlign: "center" }}>
                   <Button
                     variant="contained"
                     color="info"
                     size="small"
-                    onClick={() => navigate(`/opcion/${opc.id_opcion}/edit`)} 
+                    onClick={() =>
+                      navigate(`/opcion/${opc.id_opcion}/edit`)
+                    }
                     style={{ marginRight: "8px" }}
                   >
                     Editar
@@ -149,7 +172,6 @@ function Opcion() {
                   >
                     Eliminar
                   </Button>
-
                 </TableCell>
               </TableRow>
             ))}

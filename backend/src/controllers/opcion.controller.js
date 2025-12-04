@@ -2,78 +2,140 @@ const pool = require('../db');
 
 // Obtener las Opciones (incluye enunciado de la pregunta)
 const getAllOpcion = async (req, res, next) => {
-    try {
-        const allOpcion = await pool.query(`
-            SELECT 
-                o.id_opcion,
-                o.id_insiso,
-                o.contenido,
-                o.estado,
-                p.enunciado AS enunciado_pregunta
-            FROM opcion o
-            INNER JOIN pregunta p ON o.id_pregunta = p.id_pregunta
-            WHERE o.estado = 'Habilitado'
-              AND p.estado = 'Habilitado'
-        `);
-
-        res.json(allOpcion.rows);
-    } catch (error) {
-        next(error);
-    }
+  try {
+    const allOpcion = await pool.query(`
+      SELECT 
+        o.id_opcion,
+        o.id_insiso,
+        o.id_pregunta,
+        o.contenido,
+        o.estado,
+        p.enunciado AS enunciado_pregunta
+      FROM opcion o
+      INNER JOIN pregunta p ON o.id_pregunta = p.id_pregunta
+      WHERE o.estado = 'Habilitado'
+        AND p.estado = 'Habilitado'
+    `);
+    res.json(allOpcion.rows);
+  } catch (error) {
+    next(error);
+  }
 };
 
 // Obtener una Opción (con enunciado)
 const getOpcion = async (req, res, next) => {
-    try {
-        const { id } = req.params;
+  try {
+    const { id } = req.params;
+    const result = await pool.query(`
+      SELECT 
+        o.id_opcion,
+        o.id_insiso,
+        o.contenido,
+        o.estado,
+        o.id_pregunta,
+        p.enunciado AS enunciado_pregunta
+      FROM opcion o
+      INNER JOIN pregunta p ON o.id_pregunta = p.id_pregunta
+      WHERE o.id_opcion = $1
+        AND o.estado = 'Habilitado'
+        AND p.estado = 'Habilitado'
+    `, [id]);
 
-        const result = await pool.query(`
-            SELECT 
-                o.id_opcion,
-                o.id_insiso,
-                o.contenido,
-                o.estado,
-                p.enunciado AS enunciado_pregunta
-            FROM opcion o
-            INNER JOIN pregunta p ON o.id_pregunta = p.id_pregunta
-            WHERE o.id_opcion = $1
-              AND o.estado = 'Habilitado'
-              AND p.estado = 'Habilitado'
-        `, [id]);
+    if (result.rows.length === 0)
+      return res.status(404).json({ message: "Opción no encontrada" });
 
-        if (result.rows.length === 0)
-            return res.status(404).json({ message: "Opcion no encontrado" });
-
-        res.json(result.rows[0]);
-    } catch (error) {
-        next(error);
-    }
+    res.json(result.rows[0]);
+  } catch (error) {
+    next(error);
+  }
 };
+
+const getOpcionesByGerente = async (req, res, next) => {
+  try {
+    const { id_gerente } = req.params;
+
+    const query = `
+      SELECT o.*
+      FROM opcion o
+      INNER JOIN pregunta p ON o.id_pregunta = p.id_pregunta
+      INNER JOIN tutoria t ON p.id_tutoria = t.id_tutoria
+      INNER JOIN institucion i ON t.id_institucion = i.id_institucion
+      WHERE i.id_gerente = $1
+      ORDER BY o.id_opcion;
+    `;
+
+    const result = await pool.query(query, [id_gerente]);
+
+    res.json(result.rows);
+  } catch (error) {
+    next(error);
+  }
+};
+
+
+const getOpcionesByUsuario = async (req, res, next) => {
+  try {
+    const { id_usuario } = req.params;
+    console.log("ID usuario recibido:", id_usuario);
+
+    // 1. Buscar si el usuario es tutor
+    const tutorResult = await pool.query(
+      "SELECT id_tutor FROM tutor WHERE id_usuario = $1",
+      [id_usuario]
+    );
+
+    if (tutorResult.rows.length === 0) {
+      return res.status(404).json({
+        message: "Este usuario no está registrado como tutor."
+      });
+    }
+
+    const id_tutor = tutorResult.rows[0].id_tutor;
+    console.log("Tutor encontrado:", id_tutor);
+
+    // 2. Obtener todas las opciones relacionadas
+    const query = `
+      SELECT 
+        o.id_opcion,
+        o.id_insiso,
+        o.contenido,
+        o.estado,
+        p.id_pregunta,
+        p.enunciado AS enunciado_pregunta,
+        t.nombre_tutoria,
+        pa.id_paralelo
+      FROM opcion o
+      INNER JOIN pregunta p ON o.id_pregunta = p.id_pregunta
+      INNER JOIN tutoria t ON p.id_tutoria = t.id_tutoria
+      INNER JOIN paralelo pa ON pa.id_tutoria = t.id_tutoria
+      WHERE pa.id_tutor = $1
+        AND o.estado = 'Habilitado'
+        AND p.estado = 'Habilitado'
+      ORDER BY t.nombre_tutoria, p.id_pregunta, o.id_insiso;
+    `;
+
+    const opciones = await pool.query(query, [id_tutor]);
+    console.log("Opciones encontradas:", opciones.rows.length);
+
+    return res.json(opciones.rows);
+
+  } catch (error) {
+    console.error("Error en getOpcionesByUsuario:", error);
+    next(error);
+  }
+};
+
 
 // Crear una Opción
 const createOpcion = async (req, res, next) => {
   // 1. ELIMINAR nombre_tutoria de la desestructuración de req.body
   const { enunciado, id_insiso, contenido } = req.body; 
-  // **IMPORTANTE:** Si tu frontend ahora envía id_pregunta, desestructúralo aquí:
-  // const { id_pregunta, id_insiso, contenido } = req.body;
-  
-  // Usaremos el id_pregunta de la desestructuración si lo envías,
-  // pero mantendremos la lógica original de buscarlo por `enunciado` para fines de corrección.
-
+ 
   const client = await pool.connect();
 
   try {
     await client.query('BEGIN');
 
-    // -------------------------------------------------------------------------
-    // --- Lógica ORIGINAL: Buscar tutoría (ELIMINADA) --------------------------
-    // -------------------------------------------------------------------------
-    
-    // **ASUNCIÓN CLAVE:** Ahora buscamos la pregunta directamente solo por su enunciado
-    // o el frontend nos proporciona el `id_pregunta` directamente. 
-    // Si la pregunta no es única por su enunciado, este método podría fallar.
-    
-    // Si el frontend NO envía el id_pregunta, buscamos el id_pregunta usando el enunciado:
     const preguntaResult = await client.query(
       `SELECT id_pregunta 
        FROM pregunta 
@@ -194,5 +256,7 @@ module.exports = {
     getOpcion,
     createOpcion,
     deleteOpcion,
-    updateOpcion
+    updateOpcion,
+    getOpcionesByGerente,
+    getOpcionesByUsuario
 };

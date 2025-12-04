@@ -59,7 +59,7 @@ const createUsuario = async (req, res, next) => {
        (paterno, materno, nombre, correo, rol, celular, fecha_naci, password, estado)
        VALUES ($1, $2, $3, $4, $5, $6, $7 ,$8 , 'Habilitado') 
        RETURNING *`,
-      [paterno, materno, nombre, correo, rol, celular, fecha_naci, newpassword]
+      [paterno, materno, nombre, correo, rol, celular, fecha_naci, password]
     );
 
     return res.status(201).json(result.rows[0]);

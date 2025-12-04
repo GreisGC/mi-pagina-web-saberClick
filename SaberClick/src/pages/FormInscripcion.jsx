@@ -10,11 +10,31 @@ import {
 } from "@mui/material";
 import { useState, useEffect } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
+import GetSesion from "../tools/GetSesion";
+
+
 
 function FormInscripcion() {
   const location = useLocation();
-  //  Desestructurar inscripcionData del state 
-  const { inscripcionData } = location.state || {}; 
+  
+  const {
+  inscripcionData,
+  id_tutoria,
+  nombre,
+  descripcion,
+  nombreInstitucion,
+  costo
+} = location.state || {};
+
+console.log("STATE recibido en FormInscripcion:", location.state);
+
+  
+  const [estudianteData,setEstudianteData]=useState({
+    nombre:"",
+    paterno:"",
+    materno:"",
+    id: null
+  })
 
   const [inscripcion, setInscripcion] = useState({
     nombre_tutoria: "",
@@ -48,89 +68,139 @@ function FormInscripcion() {
   const params = useParams();
 
   
-const handleSubmit = async (e) => {
-  e.preventDefault();
-  setLoading(true);
-  setErrorMessage(null);
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setErrorMessage(null); 
 
-  try {
-    let res;
-    let url;
-    let method;
+    try {
+      let res;
+      let url;
+      let method;
 
-    const payload = editing
-      ? {
-          fecha_inscripcion: inscripcion.fecha_inscripcion,
-          hora_inscripcion: inscripcion.hora_inscripcion,
-        }
-      : {
-          ...inscripcion,
-        };
+      const payload = editing
+        ? {
+            fecha_inscripcion: inscripcion.fecha_inscripcion,
+            hora_inscripcion: inscripcion.hora_inscripcion,
+    
+          }
+        : {
+            ...inscripcion
+          };
 
-    if (editing) {
-      // ACTUALIZAR
-      url = `http://localhost:4000/inscripcion/${params.id}`;
-      method = "PUT";
+      if (editing) {
+        // ACTUALIZAR (PUT)
+        url = `http://localhost:4000/inscripcion/${params.id}`;
+        method = "PUT";
 
-      res = await fetch(url, {
-        method,
-        body: JSON.stringify(payload),
-        headers: { "Content-Type": "application/json" },
-      });
-    } else {
-      // CREAR NUEVA
-      url = "http://localhost:4000/inscripcion";
-      method = "POST";
-
-      res = await fetch(url, {
-        method,
-        body: JSON.stringify(payload),
-        headers: { "Content-Type": "application/json" },
-      });
-    }
-
-    if (!res.ok) {
-      const errorData = await res.json();
-      const serverMessage =
-        errorData.message || "Error desconocido en el servidor.";
-
-      if (
-        serverMessage.includes("Estudiante no existe") ||
-        serverMessage.includes("Tutoria no existe") ||
-        serverMessage.includes("Institucion no existe") ||
-        serverMessage.includes("Paralelo no existe") ||
-        serverMessage.includes("Tutor no existe")
-      ) {
-        setErrorMessage(serverMessage);
+        res = await fetch(url, {
+          method,
+          body: JSON.stringify(payload),
+          headers: { "Content-Type": "application/json" },
+        });
       } else {
-        setErrorMessage(`Error ${res.status}: ${serverMessage}`);
+        // CREAR NUEVA (POST)
+        url = "http://localhost:4000/inscripcion";
+        method = "POST";
+        payload.nombre_estudiante=estudianteData.nombre;
+        payload.paterno_estudiante=estudianteData.paterno;
+        payload.materno_estudiante=estudianteData.materno;
+        res = await fetch(url, {
+          method,
+          body: JSON.stringify(payload),
+          headers: { "Content-Type": "application/json" },
+        });
       }
 
-      throw new Error(serverMessage);
+      if (!res.ok) {
+        const errorData = await res.json();
+        const serverMessage = errorData.message || "Error desconocido en el servidor.";
+        
+        if (
+          serverMessage.includes("Estudiante no existe") ||
+          serverMessage.includes("Tutoria no existe") ||
+          serverMessage.includes("Institucion no existe")||
+          serverMessage.includes("Paralelo no existe")||
+          serverMessage.includes("Tutor no existe")
+        ) {
+          setErrorMessage(serverMessage); 
+        } else {
+          setErrorMessage(`Error ${res.status}: ${serverMessage}`);
+        }
+        
+        throw new Error(serverMessage);
+      }
+
+      const data = await res.json();
+      console.log(
+        `${editing ? "Inscripcion actualizado" : "Inscripcion creado"}`,
+        data
+      );
+
+      // --- INICIO DE LA LÓGICA DE REDIRECCIÓN A /pago TRAS INSCRIPCIÓN EXITOSA ---
+      if (editing) {
+          // Redirección original para edición
+          navigate("/inscripcion"); 
+      } else {
+          // Nueva lógica para CREACIÓN: Redirigir a /pago con el estado necesario
+          const pagoData = {
+        nombre: estudianteData.nombre,
+        paterno: estudianteData.paterno,
+        materno: estudianteData.materno,
+        idEstudiante: estudianteData.id,
+
+        nombre_tutoria: nombre,
+        nombre_institucion: nombreInstitucion, 
+        costo: costo ?? 'Costo no especificado',
+
+        descripcion,   // NUEVO
+        id_tutoria,        // NUEVO
+        id_inscripcion: data.id 
+        };
+          
+          console.log("Redirigiendo a /pago para realizar el pago:", pagoData);
+          navigate("/pago", { state: pagoData });
+      }
+      // -------------------------------------------------------------------------
+    } catch (error) {
+      console.error("Error en la operación:", error);
+    } finally {
+      setLoading(false);
     }
+  };
 
-    const data = await res.json();
-    console.log(
-      `${editing ? "Inscripcion actualizado" : "Inscripcion creado"}`,
-      data
-    );
+  const getEstudiante= async()=>{
+    try{
 
+      const sesion=GetSesion();
+      if(!sesion){
+        console.log("No hay sesion del estudiante")
+        return null;
+      }
     
-    navigate("/pago", {
-      state: {
-        nombre_estudiante: `${inscripcion.nombre_estudiante} ${inscripcion.paterno_estudiante} ${inscripcion.materno_estudiante}`,
-        nombre_tutoria: inscripcion.nombre_tutoria,
-        nombre_institucion: inscripcion.nombre_institucion,
-        costo_tutoria: inscripcion.costo_tutoria,
-      },
-    });
-  } catch (error) {
-    console.error("Error en la operación:", error);
-  } finally {
-    setLoading(false);
-  }
-};
+      const url=`http://localhost:4000/estudiante/${sesion.id}`;
 
+      const requestOptions = {
+        method: "GET",
+        redirect: "follow"
+      };
+
+      const res=await fetch(url,requestOptions);
+      const data= await res.json();
+      setEstudianteData({
+        materno:data.materno,
+        paterno:data.paterno,
+        nombre:data.nombre,
+        id: sesion.id 
+      })
+      return data
+
+      
+    }catch(error){
+      console.log(error);
+      return null
+    }
+  }
 
   const handleChange = (e) =>
     setInscripcion({ ...inscripcion, [e.target.name]: e.target.value });
@@ -167,6 +237,8 @@ const handleSubmit = async (e) => {
   };
 
  useEffect(() => {
+    getEstudiante();
+
     // Si estamos en modo edición (hay params.id), cargamos los datos
     if (params.id) {
       loadParalelo(params.id);
@@ -180,6 +252,7 @@ const handleSubmit = async (e) => {
         ...prev, 
         ...inscripcionData,
         // Opcional: Auto-completar fecha y hora de inscripción al momento de abrir el form
+        costo: inscripcionData?.costo || 0,
         fecha_inscripcion: new Date().toISOString().slice(0, 10), // Fecha actual (YYYY-MM-DD)
         hora_inscripcion: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }), // Hora actual
       }));
@@ -209,18 +282,16 @@ const handleSubmit = async (e) => {
     fullWidth: true,
   };
 
-
-  const allFieldsFilled = (() => {
-    // Campos de Inscripción que se auto-completan (fecha/hora) o se llenan en edición (notas/intentos)
+  // Corrección de la función de validación para que sea síncrona y funcione correctamente
+  const allFieldsFilled = () => {
+    // Campos de Inscripción que se auto-completan (fecha/hora)
     const requiredCreationInscripcionFields = [
         inscripcion.fecha_inscripcion,
         inscripcion.hora_inscripcion,
     ];
-    
-  
 
     if (editing) {
-      // En modo edición, valida fecha/hora + notas/intentos
+      // En modo edición, solo valida fecha/hora (y se podría expandir a notas/intentos)
       return [...requiredCreationInscripcionFields].every(v => v !== "");
     }
     
@@ -241,18 +312,18 @@ const handleSubmit = async (e) => {
         inscripcion.paterno_tutor,
         inscripcion.materno_tutor,
       
-        // Campos del estudiante (Estos deben ser llenados por el usuario)
-        inscripcion.nombre_estudiante,
-        inscripcion.paterno_estudiante,
-        inscripcion.materno_estudiante,
+        // Campos del estudiante (Estos deben ser llenados por getEstudiante)
+        estudianteData.nombre, // Referencia corregida a estudianteData
+        estudianteData.paterno, // Referencia corregida a estudianteData
+        estudianteData.materno, // Referencia corregida a estudianteData
        
         // Fecha y hora de inscripción (auto-completados)
         ...requiredCreationInscripcionFields
     ];
     
     // Validamos que todos los campos requeridos en creación estén llenos.
-    return requiredCreationFields.every(v => v !== "");
-  })(); 
+    return requiredCreationFields.every(v => v !== "" && v !== undefined && v !== null);
+  }; 
 
   return (
     <Grid
@@ -316,9 +387,11 @@ const handleSubmit = async (e) => {
                   <Typography sx={{ mb: 1 }}>Nombre Estudiante:</Typography>
                   <TextField
                     name="nombre_estudiante"
-                    value={inscripcion.nombre_estudiante}
+                    value={estudianteData.nombre}
                     onChange={handleChange}
                     {...inputBaseProps}
+                    // Esto asegura que el campo se vea como solo lectura si se carga del API
+                    InputProps={{...inputBaseProps.InputProps, readOnly: true}} 
                   />
                 </Grid>
 
@@ -326,18 +399,20 @@ const handleSubmit = async (e) => {
                   <Typography sx={{ mb: 1 }}>Apellido Paterno:</Typography>
                   <TextField
                     name="paterno_estudiante"
-                    value={inscripcion.paterno_estudiante}
+                    value={estudianteData.paterno}
                     onChange={handleChange}
                     {...inputBaseProps}
+                    InputProps={{...inputBaseProps.InputProps, readOnly: true}}
                   />
                 </Grid>
                 <Grid item xs={12} sm={4}>
                   <Typography sx={{ mb: 1 }}>Apellido Materno:</Typography>
                   <TextField
                     name="materno_estudiante"
-                    value={inscripcion.materno_estudiante}
+                    value={estudianteData.materno}
                     onChange={handleChange}
                     {...inputBaseProps}
+                    InputProps={{...inputBaseProps.InputProps, readOnly: true}}
                   />
                 </Grid>
 
@@ -640,7 +715,8 @@ const handleSubmit = async (e) => {
                 variant="contained"
                 color="primary"
                 type="submit"
-                disabled={!allFieldsFilled || loading}
+                // El botón ahora se deshabilita si la función de validación devuelve false o si está cargando.
+                disabled={!allFieldsFilled() || loading} 
                 sx={{
                   width: { xs: "70vw", sm: "300px" },
                   fontSize: "1rem",

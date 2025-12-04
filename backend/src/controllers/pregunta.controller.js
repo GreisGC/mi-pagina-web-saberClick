@@ -24,6 +24,63 @@ const getPregunta = async (req, res, next) => {
         next(error);
     }
 };
+ const getAllPreguntasByGerente = async (req, res, next) => {
+    try {
+        const { id_gerente } = req.params;
+
+        const query = `
+            SELECT p.*
+            FROM pregunta p
+            INNER JOIN tutoria t ON p.id_tutoria = t.id_tutoria
+            INNER JOIN institucion i ON t.id_institucion = i.id_institucion
+            WHERE i.id_gerente = $1
+            ORDER BY p.id_pregunta;
+        `;
+
+        const result = await pool.query(query, [id_gerente]);
+
+        res.json(result.rows);
+    } catch (error) {
+        next(error);
+    }
+};
+
+const getPreguntasByTutor = async (req, res, next) => {
+  try {
+    const { id_usuario } = req.params;
+
+    // Buscar id_tutor correspondiente al usuario
+    const tutorResult = await pool.query(
+      "SELECT id_tutor FROM tutor WHERE id_usuario = $1",
+      [id_usuario]
+    );
+
+    if (tutorResult.rows.length === 0) {
+      return res.status(404).json({ message: "No se encontró tutor para este usuario" });
+    }
+
+    const id_tutor = tutorResult.rows[0].id_tutor;
+
+    // Buscar preguntas asociadas a ese tutor
+    const result = await pool.query(`
+      SELECT DISTINCT p.*
+      FROM pregunta p
+      INNER JOIN tutoria t ON p.id_tutoria = t.id_tutoria
+      INNER JOIN paralelo pa ON pa.id_tutoria = t.id_tutoria
+      WHERE pa.id_tutor = $1
+        AND p.estado = 'Habilitado'
+      ORDER BY p.id_pregunta
+    `, [id_tutor]);
+
+    res.json(result.rows);
+
+  } catch (error) {
+    next(error);
+  }
+};
+
+
+
 
 //Crear Pregunta
 const createPregunta = async (req, res, next) => {
@@ -218,6 +275,8 @@ module.exports = {
     createPregunta,
     deletePregunta,
     updatePregunta,
-	getPreguntasByInstitutoTutoria,
-	getIncisosByPregunta
+    getPreguntasByInstitutoTutoria,
+    getIncisosByPregunta,
+    getAllPreguntasByGerente,
+    getPreguntasByTutor
 };

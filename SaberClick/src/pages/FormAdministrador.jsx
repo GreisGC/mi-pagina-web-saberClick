@@ -19,6 +19,7 @@ function FormAdministrador() {
     celular: "",
     cargo:"",
     fecha_naci: "",
+    password:"",
   });
 
   const [loading, setLoading] = useState(false);
@@ -52,9 +53,8 @@ function FormAdministrador() {
         headers: { "Content-Type": "application/json" },
       });
 
-      // Verificar si la respuesta fue exitosa (código 2xx)
       if (!res.ok) {
-        // Aquí puedes leer la respuesta de error del backend si existe
+        
         const errorData = await res.json();
         throw new Error(`Error ${res.status}: ${errorData.message || 'Error al procesar la solicitud.'}`);
       }
@@ -62,8 +62,6 @@ function FormAdministrador() {
       const data = await res.json();
       console.log(`${editing ? 'Administrador actualizado' : 'Administrador creado'}`, data);
       
-      // Navegar a la lista de estudiantes
-      // CORRECCIÓN: Usar /estudiante, asumiendo que es la lista principal.
       navigate("/administrador"); 
 
     } catch (error) {
@@ -93,6 +91,7 @@ function FormAdministrador() {
         celular: data.celular,
         cargo: data.cargo,
         fecha_naci: fechaFormateada,
+        password: data.password,
     })
     setEditing(true)
   };
@@ -212,6 +211,17 @@ function FormAdministrador() {
                 {...inputBaseProps}
               />
             </Grid>
+
+            <Grid item xs={12} sm={8}>
+              <Typography sx={{ mb: 1 }}>Password:</Typography>
+              <TextField
+                name="password"
+                value={administrador.password}
+                onChange={handleChange}
+                {...inputBaseProps}
+              />
+            </Grid>
+
 
             <Grid item xs={12} sm={4}>
               <Typography sx={{ mb: 1 }}>Celular:</Typography>

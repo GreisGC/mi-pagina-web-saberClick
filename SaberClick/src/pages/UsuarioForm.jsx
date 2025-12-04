@@ -5,12 +5,13 @@ import {
   TextField,
   Button,
   CircularProgress,
+
    // Importamos Box para contenedores simples
 } from "@mui/material";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-// 🎨 Definición de Colores de Marca
+
 const PRIMARY_BLUE = "#1976d2"; // Color principal para botones y acentos
 const CARD_BACKGROUND = "#212121"; // Fondo de la tarjeta (más oscuro)
 const PAGE_BACKGROUND = "#121212"; // Fondo general de la página
@@ -19,14 +20,15 @@ const LIGHT_TEXT = "#e0e0e0"; // Texto principal
 const ACCENT_TEXT = "#ff9800"; // Naranja/ámbar para acentos sutiles
 
 function UsuarioForm() {
-  const [administrador, setadministrador] = useState({
+  const [usuario, setusuario] = useState({
     nombre: "",
     paterno: "",
     materno: "",
     correo: "",
     celular: "",
     fecha_naci: "",
-    cargo: "",
+    rol: "",
+    password:""
   });
 
   const [loading, setLoading] = useState(false);
@@ -36,9 +38,9 @@ function UsuarioForm() {
     e.preventDefault();
     setLoading(true);
 
-    const res = await fetch("http://localhost:4000/administrador", {
+    const res = await fetch("http://localhost:4000/usuario", {
       method: "POST",
-      body: JSON.stringify(administrador),
+      body: JSON.stringify(usuario),
       headers: { "Content-Type": "application/json" },
     });
 
@@ -49,42 +51,42 @@ function UsuarioForm() {
   };
 
   const handleChange = (e) => {
-    setadministrador({ ...administrador, [e.target.name]: e.target.value });
+    setusuario({ ...usuario, [e.target.name]: e.target.value });
   };
 
-  // ⭐️ ESTILOS BASE PARA INPUTS MEJORADOS ⭐️
+ 
   const inputBaseProps = {
     // 1. Estilos del contenedor del TextField
     sx: {
       backgroundColor: FIELD_BG,
       borderRadius: "8px",
-      mb: 2, // Espacio entre campos
-      // Estilo de enfoque (focus)
+      mb: 2, 
+      
       "& .MuiFilledInput-root": {
         "&.Mui-focused": {
-          backgroundColor: FIELD_BG, // Mantener el color de fondo al enfocar
+          backgroundColor: FIELD_BG, 
         },
       },
     },
-    // 2. Estilos del Input (para padding y color de texto)
+   
     InputProps: {
       sx: {
         borderRadius: "8px",
-        padding: "0", // Ajustar el padding por defecto del filled input
+        padding: "0", 
         "& .MuiInputBase-input": {
           padding: "14px 16px",
           fontSize: "1rem",
         },
       },
     },
-    // 3. Estilos del campo de entrada
+    
     inputProps: { style: { color: LIGHT_TEXT } },
     variant: "filled",
     fullWidth: true,
   };
 
-  // Validación dinámica
-  const allFieldsFilled = Object.values(administrador).every((v) => v !== "");
+  
+  const allFieldsFilled = Object.values(usuario).every((v) => v !== "");
 
   return (
     <Grid
@@ -100,16 +102,16 @@ function UsuarioForm() {
       <Card
         sx={{
           width: "94vw",
-          maxWidth: "1000px", // Hacemos la tarjeta un poco más estrecha
+          maxWidth: "1000px", 
           backgroundColor: CARD_BACKGROUND,
           color: LIGHT_TEXT,
-          borderRadius: "16px", // Bordes más suaves
+          borderRadius: "16px", 
           boxShadow: "0 10px 40px rgba(0,0,0,0.5)",
-          padding: { xs: "2rem", md: "3rem 4rem" }, // Más padding horizontal
+          padding: { xs: "2rem", md: "3rem 4rem" }, 
         }}
       >
         <Typography
-          variant="h3" // Título más grande
+          variant="h3" 
           component="h1"
           fontWeight="bold"
           sx={{ 
@@ -118,7 +120,7 @@ function UsuarioForm() {
             color: PRIMARY_BLUE 
           }}
         >
-          Registro de Administrador
+          Registro de Usuarios
         </Typography>
         <Typography
           variant="body1"
@@ -163,6 +165,15 @@ function UsuarioForm() {
                 {...inputBaseProps}
               />
             </Grid>
+            <Grid item xs={12} sm={4}>
+              <Typography variant="body2" sx={{ mb: 0.5, color: LIGHT_TEXT }}>Rol:</Typography>
+              <TextField
+                name="rol"
+                onChange={handleChange}
+                placeholder="Estudiante"
+                {...inputBaseProps}
+              />
+            </Grid>
           </Grid>
           
           {/* ---- Fila 2: Contacto y Nacimiento ---- */}
@@ -174,6 +185,16 @@ function UsuarioForm() {
                 type="email"
                 onChange={handleChange}
                 placeholder="ejemplo@dominio.com"
+                {...inputBaseProps}
+              />
+            </Grid>
+
+            <Grid item xs={12} sm={6} md={6}>
+              <Typography variant="body2" sx={{ mb: 0.5, color: LIGHT_TEXT }}>Password:</Typography>
+              <TextField
+                name="password"
+                type="password"
+                onChange={handleChange}
                 {...inputBaseProps}
               />
             </Grid>
@@ -203,15 +224,7 @@ function UsuarioForm() {
           
           {/* ---- Fila 3: Cargo (Separador) ---- */}
           <Grid container spacing={3} sx={{ mb: 5 }}>
-            <Grid item xs={12} sm={6}>
-              <Typography variant="body2" sx={{ mb: 0.5, color: LIGHT_TEXT }}>Cargo:</Typography>
-              <TextField
-                name="cargo"
-                onChange={handleChange}
-                placeholder="Ej: Director, Coordinador de Área"
-                {...inputBaseProps}
-              />
-            </Grid>
+            
           </Grid>
 
           {/* ---- Botón centrado debajo ---- */}

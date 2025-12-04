@@ -9,15 +9,18 @@ const getAllParalelo = async(req, res, next) =>{
     }
 };
 
-const getAllParaleloByTutor = async(req, res, next) =>{
-    try{
-		const {id_tutor}=req.params;
-        const allParalelo = await pool.query(`SELECT * FROM paralelo 
-			WHERE estado = 'Habilitado' AND id_tutor = $1`,[id_tutor]);
-        res.json(allParalelo.rows);
-    }catch(error){
-        next(error);
-    }
+const getAllParaleloByTutor = async (req, res, next) => {
+  try {
+    const { id_tutor } = req.params; // coincide con :id_tutor en la ruta
+    const allParalelo = await pool.query(
+      `SELECT * FROM paralelo 
+       WHERE estado = 'Habilitado' AND id_tutor = $1`,
+      [id_tutor]
+    );
+    res.json(allParalelo.rows);
+  } catch (error) {
+    next(error);
+  }
 };
 
 const getParalelo = async(req, res, next) =>{
@@ -101,6 +104,33 @@ const getTutorPorParalelo = async (req, res, next) => {
     next(error);
   }
 };
+
+const getParalelosByIdGerente = async (req, res, next) => {
+  try {
+    const { id_gerente } = req.params;
+
+    // Consulta directa del gerente → institución → tutoría → paralelo
+    const query = `
+      SELECT pa.*
+      FROM paralelo pa
+      INNER JOIN tutoria t ON pa.id_tutoria = t.id_tutoria
+      INNER JOIN institucion i ON t.id_institucion = i.id_institucion
+      WHERE i.id_gerente = $1
+        AND pa.estado = 'Habilitado'
+      ORDER BY pa.id_paralelo;
+    `;
+
+    const result = await pool.query(query, [id_gerente]);
+
+    return res.json(result.rows); // Siempre un array (aunque vacío)
+  } catch (error) {
+    next(error);
+  }
+};
+
+
+
+
 
 // Crear un nuevo paralelo
 const createParalelo = async (req, res, next) => {
@@ -285,6 +315,7 @@ module.exports = {
     createParalelo,
     deleteParalelo,
     updateParalelo,
-	getAllParaleloByTutor,
-  getParaleloPorTutoriaByEstudiante
+	  getAllParaleloByTutor,
+    getParaleloPorTutoriaByEstudiante,
+    getParalelosByIdGerente
 }

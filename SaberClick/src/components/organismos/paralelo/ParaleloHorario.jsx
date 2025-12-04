@@ -12,10 +12,10 @@ import {
   TableRow,
   Avatar,
   Divider,
-  Card, // Importar Card para mejor presentación del tutor
+  Card,
   CardContent,
   CardHeader,
-  Chip // Importar Chip para modalidad
+  Chip
 } from "@mui/material";
 import LinkIcon from "@mui/icons-material/Link";
 import SchoolIcon from "@mui/icons-material/School";
@@ -23,7 +23,8 @@ import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import AssignmentIndIcon from "@mui/icons-material/AssignmentInd";
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday'; 
 import ClassIcon from '@mui/icons-material/Class'; 
-import PersonIcon from '@mui/icons-material/Person'; // Nuevo icono para tutor
+import PersonIcon from '@mui/icons-material/Person';
+import GradeIcon from '@mui/icons-material/Grade'; // Nuevo icono para Calificaciones
 import img from '../../../assets/pensador_lentes.jpeg'
 import { useNavigate } from "react-router-dom";
 import GetSesion from "../../../tools/GetSesion";
@@ -54,7 +55,15 @@ const DetailRow = ({ icon: Icon, label, value }) => (
 );
 
 // Componente principal
-const ParaleloHorario = ({ id_tutoria, nombreTutoria, nombreInstitucion,idInstitucion }) => {
+const ParaleloHorario = ({ id_tutoria, nombre, costo, idInstitucion, nombreInstitucion, descripcion }) => {
+console.log("Props recibidas en ParaleloHorario:", { 
+    id_tutoria, 
+    nombre, 
+    costo, 
+    idInstitucion,
+    nombreInstitucion
+  });
+
   const [paralelos, setParalelos] = useState([]);
   const [tutores, setTutores] = useState({});
   const [session,setSession]=useState(null);
@@ -98,36 +107,71 @@ const ParaleloHorario = ({ id_tutoria, nombreTutoria, nombreInstitucion,idInstit
     fetchParalelos();
   }, [id_tutoria]);
 
-  // Lógica de onClick (navegación) sin cambios
-  const onClick = (paraleloData, tutorData) => {
-  if (!paraleloData) return;
+  // Función de navegación para Inscribirme (sin cambios)
+  const onClickInscribirse = (paraleloData, tutorData) => {
+    if (!paraleloData) return;
+  
+    const inscripcionData = {
+      nombre_tutoria: nombre,
+      nombre_institucion: nombreInstitucion, 
+      costo: costo ?? 0,
+      descripcion:descripcion,
+  
+      nombre_paralelo: paraleloData.nombre_paralelo,
+      fecha_ini: paraleloData.fecha_ini,
+      fecha_fin: paraleloData.fecha_fin,
+      hora_ini: paraleloData.hora_ini,
+      hora_fin: paraleloData.hora_fin,
+      dia: paraleloData.dia,
+  
+      nombre_tutor: tutorData?.nombre,
+      paterno_tutor: tutorData?.paterno,
+      materno_tutor: tutorData?.materno,
+  
+      fecha_inscripcion: new Date().toISOString().slice(0, 10),
+      hora_inscripcion: new Date().toLocaleTimeString("es-ES", {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+    };
+  
+    // Navega a la página de Inscripción
+    navigate("/usuarios/new/Inscripcion", {
+      state: { 
+        inscripcionData, 
+        id_tutoria,
+        nombre,
+        descripcion,
+        nombreInstitucion,
+        costo: costo ?? 0,
 
-  const inscripcionData = {
-    nombre_tutoria: nombreTutoria,
-    nombre_institucion: nombreInstitucion, 
-
-    nombre_paralelo: paraleloData.nombre_paralelo,
-    fecha_ini: paraleloData.fecha_ini,
-    fecha_fin: paraleloData.fecha_fin,
-    hora_ini: paraleloData.hora_ini,
-    hora_fin: paraleloData.hora_fin,
-    dia: paraleloData.dia,
-
-    nombre_tutor: tutorData?.nombre,
-    paterno_tutor: tutorData?.paterno,
-    materno_tutor: tutorData?.materno,
-
-    fecha_inscripcion: new Date().toISOString().slice(0, 10),
-    hora_inscripcion: new Date().toLocaleTimeString("es-ES", {
-      hour: "2-digit",
-      minute: "2-digit",
-    }),
+      },
+    });
   };
 
-  navigate("/usuarios/new/Inscripcion", {
-    state: { inscripcionData, id_tutoria: paraleloData.id_tutoria },
-  });
-};
+  // NUEVA FUNCIÓN: Navegación para Calificaciones
+  const handleVerCalificaciones = (paraleloData) => {
+    // Redirige a /calificaciones, enviando datos necesarios en el state
+    navigate(`/calificaciones`, {
+      state: { 
+        id_paralelo: paraleloData.id_paralelo,
+        nombre_paralelo: paraleloData.nombre_paralelo,
+        nombre_tutoria: nombre,
+        nombre_institucion: nombreInstitucion,
+        id_tutoria: id_tutoria, // Añadir id_tutoria
+      },
+    });
+  };
+
+  // Función de navegación para Presentar Test (Lógica ya existente)
+  const onClickPresentarTest = (paraleloData) => {
+      navigate("/evaluacion",{
+        state:{idTutoria:id_tutoria,
+          idInstitucion:idInstitucion,
+          idInscripcion:paraleloData.id_inscripcion // Asegúrate que este ID se esté cargando
+        }
+      });
+  };
 
 
   return (
@@ -137,13 +181,17 @@ const ParaleloHorario = ({ id_tutoria, nombreTutoria, nombreInstitucion,idInstit
           No se encontraron paralelos disponibles para esta tutoría.
         </Typography>
       ) : (
-        paralelos.map((data) => {
+        paralelos.map((data, index) => {
           const tutor = tutores[data.id_paralelo];
+          const estaInscrito = !!data.id_estudiante; // true si el estudiante tiene un ID asociado (está inscrito)
 
           return (
-            <Card key={data.id_paralelo} elevation={3} sx={{ mb: 3, borderRadius: 2, borderLeft: '5px solid #1976d2' }}>
-              
-              {/* Encabezado del Paralelo */}
+            <Card 
+                key={`${data.id_paralelo}-${index}`} 
+                elevation={3} 
+                sx={{ mb: 3, borderRadius: 2, borderLeft: '5px solid #1976d2' }}>
+                
+              {/* Encabezado del Paralelo (sin cambios) */}
               <CardHeader
                 avatar={<ClassIcon color="primary" />}
                 title={
@@ -165,7 +213,7 @@ const ParaleloHorario = ({ id_tutoria, nombreTutoria, nombreInstitucion,idInstit
               <CardContent>
                 <Grid container spacing={3}>
                   
-                  {/* Tarjeta del Tutor - Ahora un componente Card integrado */}
+                  {/* Tarjeta del Tutor (sin cambios) */}
                   {tutor ? (
                     <Grid item xs={12} md={5}>
                         <Paper variant="outlined" sx={{ p: 2, height: '100%' }}>
@@ -229,7 +277,7 @@ const ParaleloHorario = ({ id_tutoria, nombreTutoria, nombreInstitucion,idInstit
                     </Grid>
                   )}
 
-                  {/* Detalles del Paralelo (Fechas y Horario) */}
+                  {/* Detalles del Paralelo (sin cambios) */}
                   <Grid item xs={12} md={7}>
                     <Typography variant="h6" fontWeight="bold" sx={{ mb: 1, display: 'flex', alignItems: 'center' }}>
                       <CalendarTodayIcon color="action" sx={{ mr: 1 }}/>
@@ -274,7 +322,7 @@ const ParaleloHorario = ({ id_tutoria, nombreTutoria, nombreInstitucion,idInstit
                       </TableBody>
                     </Table>
 
-                    {/* Enlace de Modalidad Virtual */}
+                    {/* Enlace de Modalidad Virtual (sin cambios) */}
                     {data.modalidad === "Virtual" && data.enlace && (
                       <Box sx={{ mt: 2, p: 1, border: '1px dashed #1976d2', borderRadius: 1, display: "flex", alignItems: "center" }}>
                         <LinkIcon sx={{ mr: 1 }} color="primary" />
@@ -291,43 +339,58 @@ const ParaleloHorario = ({ id_tutoria, nombreTutoria, nombreInstitucion,idInstit
                     )}
                   </Grid>
 
-                  {/* Botón Inscribirse */}
+                  {/* Botones de Acción */}
                   <Grid
                     item
                     xs={12}
                     sx={{ mt: 2, textAlign: 'center' }}
                   >
-                    {
-                      session && session.rol=='estudiante'?
-                      <>
-                      
-                        {!data.id_estudiante?
-
+                    {session && session.rol === 'estudiante' ? (
+                      <Box sx={{ display: 'flex', justifyContent: 'center', gap: 2 }}>
+                        {!estaInscrito ? (
+                          // Opción 1: No inscrito -> Botón Inscribirme
                           <Button
                             variant="contained"
                             size="large"
-                            onClick={() => onClick(data, tutor)}
+                            onClick={() => onClickInscribirse(data, tutor)}
                             sx={{ minWidth: 200, py: 1.5 }}
                           >
                             Inscribirme a este Paralelo
-                          </Button>:
-                          <Button color="success" onClick={()=>{
-                            navigate("/evaluacion",{
-                              state:{idTutoria:id_tutoria,
-                                idInstitucion:idInstitucion,
-                                idInscripcion:data.id_inscripcion
-                              }
-                            })
-                          }}>
-                            Ver inscripcion
                           </Button>
-                        }
-                      </>:
-                      <></>
-                    }
-                    
-                  </Grid>
+                        ) : (
+                          // Opciones 2 & 3: Inscrito -> Botones Presentar Test y Calificaciones
+                          <>
+                            <Button 
+                              variant="contained"
+                              color="success"
+                              size="large"
+                              onClick={() => onClickPresentarTest(data)}
+                              sx={{ minWidth: 200, py: 1.5 }}
+                            >
+                              Presentar Test
+                            </Button>
 
+                            <Button 
+                              variant="outlined" // Usar outlined para diferenciarlo del Test
+                              color="info"
+                              size="large"
+                              startIcon={<GradeIcon />}
+                              onClick={() => handleVerCalificaciones(data)}
+                              sx={{ minWidth: 200, py: 1.5 }}
+                            >
+                              Calificaciones
+                            </Button>
+                          </>
+                        )}
+                      </Box>
+                    ) : (
+                      // Si no es estudiante (o no hay sesión), no se muestra ningún botón de acción
+                      <Typography variant="body2" color="text.disabled">
+                        Inicia sesión como estudiante para interactuar.
+                      </Typography>
+                    )}
+                  </Grid>
+                    
                 </Grid>
               </CardContent>
             </Card>

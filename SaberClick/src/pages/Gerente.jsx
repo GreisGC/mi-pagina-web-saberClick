@@ -4,6 +4,7 @@ import UsuarioNav from './UsuarioNav';
 import {
   Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, Button, Typography,
 } from "@mui/material";
+import GetSesion from "../tools/GetSesion";
 
 function Gerente() {
   const [gerente, setGerente] = useState([]);
@@ -27,6 +28,21 @@ function Gerente() {
       setGerente(data); 
     } catch (error) {
       console.error("Error al cargar Gerente:", error);
+    }
+  };
+  const loadUnGerente = async () => {
+    try {
+      const sesion = GetSesion();
+      if (!sesion) return;
+  
+      const url = `http://localhost:4000/gerente/${sesion.id}`;
+      const response = await fetch(url);
+      const data = await response.json();
+  
+      // Si es un objeto, lo convertimos en array
+      setGerente(Array.isArray(data) ? data : [data]);
+    } catch (error) {
+      console.error("Error al cargar Tutor:", error);
     }
   };
 
@@ -61,14 +77,27 @@ function Gerente() {
       }
   };
 
-
-  useEffect(() => {
-    document.body.style.margin = "0";
-    document.body.style.padding = "0";
-    document.documentElement.style.margin = "0";
-    document.documentElement.style.padding = "0";
-    loadGerente(); 
-  }, []);
+useEffect(() => {
+  const sesion = GetSesion();
+  if (!sesion) return;
+  
+  // Si el usuario es un Administrador o no tiene un rol específico para filtrar
+  // (es decir, quiere ver TODA la lista).
+  if (sesion.rol?.toLowerCase() === "administrador" || sesion.rol?.toLowerCase() === "admin") {
+    // Si eres ADMIN, carga TODOS los gerentes
+    loadGerente();   
+  } else if (sesion.rol?.toLowerCase() === "gerente" || sesion.rol?.toLowerCase() === "tutor") {
+    // Si eres Gerente o Tutor (viendo su perfil), carga SOLO UNO
+    loadUnGerente();     
+  }
+  
+  if (sesion.rol?.toLowerCase() === "gerente" || sesion.rol?.toLowerCase() === "tutor") {
+    loadUnGerente();
+  } else {
+    loadGerente(); // Asumimos que el Admin caerá aquí
+  }
+  
+}, []);
 
   return (
 

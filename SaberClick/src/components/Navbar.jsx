@@ -16,10 +16,27 @@ const Navbar = () => {
         console.log(sesion);
     }, [sesion]);
 
-    // ⭐️ FUNCIÓN CLAVE PARA REDIRECCIÓN ⭐️
     const handleRegisterClick = () => {
-        // Asumiendo que la ruta para UsuarioForm es /UsuarioForm
         navigate('/usuarios/new/Usuario'); 
+    };
+
+    // 💡 FUNCIÓN HELPER PARA OBTENER LA RUTA CORRECTA (MODIFICADA)
+    const getPath = (pageName) => {
+        const normalizedName = pageName.toLowerCase().replace(" ", "-");
+        
+        switch (normalizedName) {
+            case "inicio":
+                return "/";
+            case "quiénes-somos":
+                // Ruta específica para Quiénes Somos
+                return "/quienesomos";
+            case "qué-hacemos": // 💡 NUEVO CASO AGREGADO
+                // Ruta específica para Qué Hacemos
+                return "/queHacemos"; 
+            default:
+                // Mantiene el comportamiento por defecto para otras páginas (e.g., /instituciones)
+                return `/${normalizedName}`;
+        }
     };
 
     return (
@@ -60,7 +77,7 @@ const Navbar = () => {
                         </Box>
                     </Box>
 
-                    {/* LINKS CENTRALES (SIN CAMBIOS) */}
+                    {/* LINKS CENTRALES (CORREGIDOS) */}
                     <Box
                         sx={{
                             flexGrow: 1,
@@ -70,21 +87,14 @@ const Navbar = () => {
                     >
                         {[
                             "Inicio",
-                            "Quiénes somos",
-                            "Qué hacemos",
+                            "Quiénes somos", 
+                            "Qué hacemos", // El texto del botón
                             "Instituciones",
                         ].map((page) => (
                             <Button
                                 key={page}
-                                onClick={() =>
-                                    navigate(
-                                        page === "Inicio"
-                                            ? "/"
-                                            : `/${page
-                                                    .toLowerCase()
-                                                    .replace(" ", "-")}`
-                                    )
-                                }
+                                // Llama a la función getPath que ahora incluye /queHacemos
+                                onClick={() => navigate(getPath(page))}
                                 sx={{
                                     my: 2,
                                     color: "#555",
@@ -98,18 +108,15 @@ const Navbar = () => {
                         ))}
                     </Box>
 
-                    {/* BOTONES DERECHA */}
+                    {/* BOTONES DERECHA (SIN CAMBIOS) */}
                     <Box sx={{ flexGrow: 0, display: "flex", gap: 2 }}>
                         
-                        {/* Se mantiene el ModalLogin para abrir el inicio de sesión */}
                         {!sesion && <ModalLogin />}
                         {sesion && <MenuSesion/>}
                         
-                        {/* ⭐️ BOTÓN REGISTRARSE (Solo visible si NO hay sesión) ⭐️ */}
                         {!sesion && (
                             <Button
                                 variant="contained"
-                                // ⭐️ ASIGNAMOS LA FUNCIÓN DE REDIRECCIÓN ⭐️
                                 onClick={handleRegisterClick} 
                                 sx={{
                                     bgcolor: "#5e3b97",

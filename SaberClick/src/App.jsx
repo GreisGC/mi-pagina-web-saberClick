@@ -22,6 +22,8 @@ import Pregunta from './pages/Pregunta';
 import Tutor from './pages/Tutor'
 import PagoModal from './pages/PagoModal'
 import Calificaciones from './pages/Calificaciones'
+import QuienesSomos from './pages/QuienesSomos';
+import QueHacemos from './pages/QueHacemos';
 //import Menu from './pages/UsuarioNav';
 //import {Container} from '@mui/material';
 import FormPregunta from './pages/FormPregunta';
@@ -78,6 +80,8 @@ function App() {
 			<Route path="/inscripcion" element={<Inscripcion />} />
 			<Route path="/pago" element={<PagoModal />} /> 
 			<Route path="/calificaciones" element={<Calificaciones />} /> 
+			<Route path="/quienesomos" element={<QuienesSomos />} /> 
+			<Route path="/queHacemos" element={<QueHacemos />} />
 
 			<Route path="/usuarios/new/Usuario" element={<UsuarioForm/>}/>
 			<Route path="/usuarios/new/Gerente" element={<FormGerente/>}/>
