@@ -60,7 +60,7 @@ const Home = () => {
         fetchInstitutions();
     }, []);
    
-    // --- CÁLCULOS DE ESTILO DE SCROLL  ---
+    // --- CÁLCULOS DE ESTILO DE SCROLL (NO TOCADOS) ---
     const centerScale = Math.max(0.40, 1 - scrollY * 0.0020);
     const sideOpacity = Math.min(1, (1 - centerScale) * 1.8);
     const sideTranslateX = Math.max(0, (1 - centerScale) * 100); 
@@ -69,7 +69,6 @@ const Home = () => {
     return (
         <Box
             sx={{
-                
                 bgcolor: PRIMARY_BLUE, 
                 color: "#333",
                 minHeight: "100vh",
@@ -79,15 +78,18 @@ const Home = () => {
             }}
         >
             
+            {/* Navbar (Asumimos que es responsiva) */}
             <Box sx={{ position: "absolute", top: 0, left: 0, width: "100%", zIndex: 100 }}>
                 <Navbar />
             </Box>
 
+            {/* SECCIÓN HERO (IMÁGENES CON EFECTO DE SCROLL) */}
             <Box
                 sx={{
                     position: "relative",
                     width: "100%",
-                    height: "100vh",
+                    // Ajustamos la altura para móvil
+                    height: { xs: "80vh", md: "100vh" }, 
                     overflow: "hidden",
                     display: "flex",
                     justifyContent: "center",
@@ -95,6 +97,7 @@ const Home = () => {
                 }}
             >
                 
+                {/* LOGO DECORATIVO */}
                 <Box
                     component="img"
                     src={logo1}
@@ -107,47 +110,36 @@ const Home = () => {
                         height: 'auto',
                         zIndex: 10, 
                         opacity: Math.max(0.3, 1 - scrollY * 0.005), 
-                        transition: 'opacity 0.2s ease-out'
+                        transition: 'opacity 0.2s ease-out',
+                        // Ocultar en pantallas muy pequeñas si distrae
+                        display: { xs: 'none', sm: 'block' } 
                     }}
                 />
                 
-                {/* IMAGEN LATERAL IZQUIERDA */}
-                <Box
-                    sx={{
-                        position: "absolute",
-                        left: "2%",
-                        width: "28%",
-                        height: "60vh",
-                        backgroundImage: `url(${bgImage2})`,
-                        backgroundSize: "cover",
-                        backgroundPosition: "center",
-                        borderRadius: "16px",
-                        zIndex: 1,
-                        opacity: sideOpacity,
-                        transform: `translateX(-${50 - sideTranslateX}px)`,
-                        transition: "all 0.1s linear",
-                    }}
-                />
+                {/* IMÁGENES LATERALES (OCULTAS EN MÓVIL) */}
+                {[bgImage2, bgImage3].map((imgSrc, index) => (
+                    <Box
+                        key={index}
+                        sx={{
+                            position: "absolute",
+                            // Ocultar las imágenes laterales en pantallas pequeñas
+                            display: { xs: 'none', md: 'block' },
+                            [index === 0 ? "left" : "right"]: "2%",
+                            width: "28%",
+                            height: "60vh",
+                            backgroundImage: `url(${imgSrc})`,
+                            backgroundSize: "cover",
+                            backgroundPosition: "center",
+                            borderRadius: "16px",
+                            zIndex: 1,
+                            opacity: sideOpacity,
+                            transform: `translateX(${index === 0 ? '-' : ''}${50 - sideTranslateX}px)`,
+                            transition: "all 0.1s linear",
+                        }}
+                    />
+                ))}
 
-                {/* IMAGEN LATERAL DERECHA */}
-                <Box
-                    sx={{
-                        position: "absolute",
-                        right: "2%",
-                        width: "28%",
-                        height: "60vh",
-                        backgroundImage: `url(${bgImage3})`,
-                        backgroundSize: "cover",
-                        backgroundPosition: "center",
-                        borderRadius: "16px",
-                        zIndex: 1,
-                        opacity: sideOpacity,
-                        transform: `translateX(${50 - sideTranslateX}px)`,
-                        transition: "all 0.1s linear",
-                    }}
-                />
-
-                {/* IMAGEN CENTRAL */}
+                {/* IMAGEN CENTRAL (Hero) */}
                 <Box
                     sx={{
                         position: "absolute",
@@ -180,21 +172,27 @@ const Home = () => {
                         height: "100%",
                         zIndex: 10,
                         display: "flex",
-                        alignItems: "center", 
+                        // Ajuste para centrar en móvil y mantener a la derecha en escritorio
+                        alignItems: { xs: "flex-end", md: "center" }, 
+                        justifyContent: { xs: "center", md: "flex-end" }, 
                         pointerEvents: "none",
-                        pr: { xs: 2, md: 10 } 
+                        pr: { xs: 2, md: 10 },
+                        pb: { xs: 5, md: 0 } // Padding inferior para móvil
                     }}
                 >
                     <Grid container justifyContent="flex-end">
                         
+                        {/* Contenedor del texto/botones */}
                         <Grid item xs={12} md={5} lg={4} sx={{ pointerEvents: "auto" }}> 
                             
                             <Box 
                                 sx={{ 
                                     p: { xs: 3, md: 5 }, 
-                                    textAlign: "left",
+                                    textAlign: { xs: "center", md: "left" }, // Centrar texto en móvil
                                     color: "#fff",
-                                    backgroundColor: "rgba(0,0,0,0.0)", 
+                                    // Mejor contraste en móvil
+                                    backgroundColor: { xs: "rgba(0,0,0,0.4)", md: "rgba(0,0,0,0.0)" }, 
+                                    borderRadius: { xs: '12px', md: '0' },
                                     backdropFilter: "blur(2px)", 
                                     opacity: Math.max(0, 1 - scrollY * 0.008), 
                                     transition: 'opacity 0.1s'
@@ -206,7 +204,7 @@ const Home = () => {
                                     sx={{ 
                                         color: "#fff", 
                                         mb: 2,
-                                        fontSize: { xs: "2rem", md: "3rem" } 
+                                        fontSize: { xs: "2rem", sm: "2.5rem", md: "3rem" } // Tamaño responsivo
                                     }}
                                 >
                                     Empieza tu tutoría
@@ -217,7 +215,7 @@ const Home = () => {
                                     sx={{ 
                                         color: "#f0f0f0", 
                                         mb: 4, 
-                                        fontSize: "1.8rem", 
+                                        fontSize: { xs: "1rem", sm: "1.2rem", md: "1.8rem" }, // Tamaño responsivo
                                         lineHeight: 1.2
                                     }}
                                 >
@@ -229,15 +227,18 @@ const Home = () => {
                                     <Box 
                                         sx={{ 
                                             display: "flex", 
-                                            flexDirection: "row", 
+                                            // Stack vertical en móvil, fila en escritorio
+                                            flexDirection: { xs: "column", sm: "row" }, 
                                             gap: 2,
-                                            justifyContent: 'space-between'
+                                            justifyContent: 'space-between',
+                                            alignItems: 'center' // Centrar botones si están en columna
                                         }}
                                     >
                                         
                                         <Button
                                             variant="contained"
                                             size="large"
+                                            fullWidth={true} // Full width en móvil
                                             sx={{
                                                 flexGrow: 1, 
                                                 bgcolor: "#5e3b97", 
@@ -258,7 +259,7 @@ const Home = () => {
                                        
                                         <Box 
                                             sx={{ 
-                                                width: "100%", 
+                                                width: { xs: "100%", sm: "50%" }, // Ajustar ancho de ModalLogin
                                                 flexGrow: 1 
                                             }}
                                         >
@@ -276,28 +277,30 @@ const Home = () => {
 
            
 
-            {/* SECCIÓN INSTITUCIONES (REDESIGN) */}
+            {/* SECCIÓN INSTITUCIONES */}
             <Box
                 sx={{
-                    bgcolor: "#ffffff", // Fondo blanco
-                    pt: 8, 
-                    pb: 10,
-                    borderTopLeftRadius: "60px",
-                    borderTopRightRadius: "60px",
+                    bgcolor: "#ffffff", 
+                    pt: { xs: 6, md: 8 }, // Padding superior responsivo
+                    pb: { xs: 8, md: 10 }, // Padding inferior responsivo
+                    // Ajustar el radio de borde superior
+                    borderTopLeftRadius: { xs: "30px", md: "60px" },
+                    borderTopRightRadius: { xs: "30px", md: "60px" },
                     position: "relative",
                     zIndex: 20, 
-                    mt: { xs: -5, md: -10 }, 
+                    // Reducir margen negativo en móvil
+                    mt: { xs: -2, sm: -5, md: -10 }, 
                 }}
             >
                 <Container maxWidth="lg" sx={{ 
                     position: "relative", 
                     zIndex: 20, 
-                    mt: 4 
+                    mt: { xs: 2, md: 4 }
                 }}>
                     
-                    {/* TÍTULO SABER CLICK */}
+                    {/* TÍTULOS */}
                     <Typography
-                        variant="h5"
+                        variant="h6" // Ligeramente más pequeño en móvil
                         component="h2"
                         align="center"
                         fontWeight="bold"
@@ -307,14 +310,13 @@ const Home = () => {
                         Saber Click
                     </Typography>
 
-                    {/* TÍTULO INSTITUCIONES */}
                     <Typography
-                        variant="h3"
+                        variant="h4" // Ligeramente más pequeño en móvil
                         component="h2"
                         align="center"
                         fontWeight="extrabold"
                         color="#333"
-                        sx={{ mb: 6 }} 
+                        sx={{ mb: { xs: 4, md: 6 }, fontSize: { xs: "2rem", md: "3rem" } }} 
                     >
                         Nuestras Instituciones Afiliadas
                     </Typography>
@@ -324,14 +326,20 @@ const Home = () => {
                     
                     <Grid 
                         container 
-                        spacing={4} 
+                        spacing={{ xs: 2, md: 4 }} // Espaciado entre tarjetas responsivo
                         justifyContent="center" 
                         alignItems="stretch"
                     >
                         {/* ITERACIÓN CON DATOS REALES */}
                         {institutions.map((inst) => (
                             
-                            <Grid item key={inst.id_institucion} xs={12} sm={6} md={4}> 
+                            <Grid 
+                                item 
+                                key={inst.id_institucion} 
+                                xs={12} // Ocupa todo el ancho en móvil
+                                sm={6}  // Dos por fila en tablet
+                                md={4} // Tres por fila en escritorio
+                            > 
                                 <Card
                                     sx={{
                                         height: "100%", 
@@ -340,7 +348,7 @@ const Home = () => {
                                         justifyContent: "space-between", 
                                         borderRadius: "16px",
                                         boxShadow: "0 10px 30px rgba(0,0,0,0.15)",
-                                        p: 3, 
+                                        p: { xs: 2, md: 3 }, // Padding responsivo en la tarjeta
                                         transition: "transform 0.3s, box-shadow 0.3s",
                                         "&:hover": { 
                                             transform: "translateY(-8px)",
@@ -353,7 +361,7 @@ const Home = () => {
                                         align="center" 
                                         fontWeight="bold"
                                         color="#333"
-                                        sx={{ mb: 2 }}
+                                        sx={{ mb: 2, fontSize: { xs: '1.1rem', md: '1.25rem' } }}
                                     >
                                         {inst.nombre_institucion} 
                                     </Typography>
@@ -364,7 +372,7 @@ const Home = () => {
                                         src={defaultCardImage} 
                                         alt={`Logo de ${inst.nombre_institucion}`}
                                         sx={{ 
-                                            height: 160, 
+                                            height: { xs: 120, md: 160 }, // Altura responsiva de la imagen
                                             width: '100%',
                                             objectFit: 'cover', 
                                             borderRadius: "10px", 
@@ -379,7 +387,6 @@ const Home = () => {
                                             color="text.secondary" 
                                             align="center"
                                             sx={{
-                                                
                                                 height: '6em', 
                                                 lineHeight: '1.5em',
                                                 overflow: 'hidden',
@@ -398,6 +405,7 @@ const Home = () => {
                                     <CardActions sx={{ justifyContent: "center", pt: 1 }}>
                                         <Button
                                             variant="contained"
+                                            fullWidth={true} // Botón de ancho completo en tarjetas
                                             onClick={() => {
                                                 setInstitucionI({
                                                 id_institucion: inst.id_institucion,
